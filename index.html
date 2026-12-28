@@ -160,7 +160,7 @@ const D=[
 ['ap','AP News','Global','https://www.youtube.com/channel/UC52X5wxOL_s5yw0dQk7NtgA','Live news from The Associated Press.'],
 ['bbg','Bloomberg Television','Global','https://www.youtube.com/watch?v=QB5BNdBFujE','Markets, business and economy.'],
 ['cnn','CNN','US','https://www.youtube.com/watch?v=GotlA1KKWoo','Live news from CNN.'],
-['abc','ABC News','US','https://www.youtube.com/watch?v=KQhNZQ_Uag8','US and world news.'],
+['abc','ABC News US','US','https://www.youtube.com/watch?v=KQhNZQ_Uag8','US and world news.'],
 ['nbc','NBC News','US','https://www.youtube.com/channel/UCeY0bbntWzzVIaj2z3QigXg','Breaking news and analysis.'],
 ['cbs','CBS News','US','https://www.youtube.com/channel/UC8p1vwvWtl6T73JiExfWs1g','24/7 US and global coverage.'],
 ['cbct','CBC News Toronto','Canada','https://www.youtube.com/live/XnKMRk7RLz8?si=QqjGCGIWYVbny4oL','Live news from CBC News Toronto.'],
@@ -171,11 +171,10 @@ const D=[
 ['cgtn','CGTN','Asia','https://www.youtube.com/watch?v=0i7n3r01L2U','China Global Television Network in English.'],
 ['nhk','NHK Japan','Asia','https://www.youtube.com/live/IimtbuqYIE8?si=SAK7J2I9P_cgrN97','Live news from NHK World Japan.'],
 ['awa','Astro Awani','Asia','https://www.youtube.com/watch?v=mkVyNaGee8A','Malaysian news in Bahasa Melayu.'],
+['kbs','KBS News','Asia','https://www.youtube.com/channel/UCcQTRi69dsVYHN3exePtZ1A','Live news from KBS News (Korea).'],
 ['che','8视界','Asia','https://www.youtube.com/channel/UCUqUtr0w-K8W4AfpbHiYSaQ','下午6点半、10点新闻.'],
 ['bdk','八度空间','Asia','https://www.youtube.com/channel/UCJZTvwnKU0PBH4dhDJkFyZw','早上9点半、下午12点半、下午8点.'],
 ['tvbn','TVB 無綫新聞','Hong Kong','https://news.tvb.com/tc/live/C','無綫新聞24小時直播（在TVB官網播放）'],
-['tvbs','TVBS 新聞','Taiwan','https://www.youtube.com/live/2mCSYvcfhtc?si=kpjj3BkdZRjWmJ2V','TVBS新聞'],
-['ttv','台視新聞','Taiwan','https://www.youtube.com/channel/UC8ROUUjHzEQm-ndb69CX8Ww','台視新聞'],
 ['san','三立新聞','Taiwan','https://www.youtube.com/live/hGJkDZDchYI?si=QOSAFTOCSUlAyi0A','三立新聞'],
 ['ebc','東森新聞','Taiwan','https://www.youtube.com/live/V1p33hqPrUk?si=JCofko83aLC0L4oX','東森新聞'],
 ['cti','中天新聞','Taiwan','https://www.youtube.com/live/vr3XyVCR4T0?si=lwbfK4AnHnYlkQYs','中天新聞'],
@@ -193,7 +192,7 @@ let cat='All',term='',cur=null,first=true,edit=false;
 const $=id=>document.getElementById(id);
 const all=()=>{const o=S.order||[],ix=c=>{const i=o.indexOf(c.id);return i<0?1e6:i};return D.concat(S.custom).filter(c=>!S.removed.includes(c.id)).sort((a,b)=>ix(a)-ix(b))};
 
-const YT_HANDLES={'8worldsg':'UCUqUtr0w-K8W4AfpbHiYSaQ'};
+const YT_HANDLES={'8worldsg':'UCUqUtr0w-K8W4AfpbHiYSaQ','newskbs':'UCcQTRi69dsVYHN3exePtZ1A'};
 function ytId(u){try{const x=new URL(u.trim()),h=x.hostname.replace('www.','');
  if(/(^|\.)facebook\.com$|^fb\.watch$/.test(h)){const f=x.pathname.startsWith('/plugins/video.php')?x.searchParams.get('href'):u.trim();return f?'fb:'+f:null}
  if(h==='youtu.be')return x.pathname.slice(1)||null;
