@@ -112,6 +112,10 @@ body::before{display:none}
 .app:not(.mview) #mxb{display:none}.app.mview .tools{display:none}#strm{max-width:200px}
 .mpre{margin:0 14px 8px}.mpre[hidden]{display:none}.mrow{display:flex;gap:6px;margin-bottom:6px}.mrow input{flex:1;min-width:0}.mchips{display:flex;flex-wrap:wrap;gap:6px}
 .chip.pre{display:inline-flex;padding:0}.chip.pre button{background:none;border:0;color:inherit;padding:4px 10px;cursor:pointer;font-size:14px}.chip.pre button+button{padding-left:2px;opacity:.6}
+.schips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.schips:empty{display:none}
+.sc{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:5px 14px;color:var(--text);font-size:15px;cursor:pointer;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.sc:hover{border-color:var(--accent)}.sc.on{background:var(--accent);border-color:transparent;color:#06121f;font-weight:600}
+.spaste{display:flex;gap:6px;flex:1 0 100%}.spaste[hidden]{display:none}.spaste input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -130,7 +134,7 @@ body::before{display:none}
   <div class="scrim" id="scrim"></div><div class="edge" id="edge"></div>
   <div class="info">
    <div class="num" id="inum"></div>
-   <div><h2 id="iname"></h2><div class="d" id="idesc"></div><div class="d" id="istat"></div></div>
+   <div><h2 id="iname"></h2><div class="d" id="idesc"></div><div class="d" id="istat"></div><div class="schips" id="schips"></div></div>
    <div class="tools">
     <select id="strm" aria-label="Choose stream" style="display:none"></select><button class="icon-btn" id="find" title="Find streams" style="display:none">Find</button><label for="qual">Quality</label>
     <select id="qual"><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="auto">Auto</option></select>
@@ -243,11 +247,11 @@ function play(id,user,na){exitMulti();const a=all();cur=a.find(c=>c.id===id)||a[
  $('inum').textContent=a.indexOf(cur)+1;$('iname').textContent=cur.name;$('idesc').textContent=cur.cat+' · '+cur.desc;$('istat').textContent='';
  $('fav').textContent=S.favs.includes(cur.id)?'♥':'♡';
  const y=ytId(cur.url),v=$('video'),ch=!!y&&y.startsWith('ch:');
- $('qual').disabled=!y||y.startsWith('fb:');$('strm').style.display=$('find').style.display=ch?'':'none';$('strm').innerHTML='<option value="">Auto (live now)</option>';
+ $('qual').disabled=!y||y.startsWith('fb:');$('strm').style.display=$('find').style.display='none';$('strm').innerHTML='<option value="">Auto (live now)</option>';$('schips').innerHTML=ch?stChips(y.slice(3)):'';
  $('open').href=ch?'https://www.youtube.com/channel/'+y.slice(3)+'/streams':cur.url;
  if(y)v.innerHTML=frame(cur.name,srcOf(y,{vq:vqOf(),mute:first&&!user}));
  else v.innerHTML=`<div class="ext"><h2>${esc(cur.name)}</h2><p>${esc(cur.desc)} This broadcaster doesn’t allow its stream to be embedded, so it plays on its own site.</p><a class="go" href="${esc(cur.url)}" target="_blank" rel="noopener">Watch on ${esc(new URL(cur.url).hostname.replace('www.',''))}</a></div>`;
- first=false;renderList();hud();if(ch)findStreams(!na)}
+ first=false;renderList();hud();if(ch&&y.slice(3)===YT_HANDLES['8worldsg'])findStreams(!na)}
 
 function zap(d){const v=visible();if(!v.length)return;const i=v.findIndex(c=>c.id===(cur&&cur.id));play(v[(i+d+v.length)%v.length].id,true);
  const el=document.querySelector('.ch.on');if(el)el.scrollIntoView({block:'nearest'})}
@@ -309,7 +313,7 @@ function mtxt(){$('mtxt').textContent=sel.length?sel.length+' picked (2–9)':'P
 function setMulti(on){multi=on;if(!on)sel=[];$('mul').textContent=on?'Cancel':'Multi';$('mbar').hidden=!on;$('mpre').hidden=!on;renderPresets();mtxt();renderList()}
 function watchMulti(){const cs=sel.map(id=>all().find(c=>c.id===id)).filter(Boolean);if(cs.length<2)return;
  $('video').innerHTML=`<div class="mgrid" style="grid-template-columns:repeat(${cols(cs.length)},1fr)">`+cs.map((c,i)=>`<div class="tile">${frame(c.name,srcOf(ytId(c.url),{api:1,mute:i>0}))}<div class="tbar"><b>${esc(c.name)}</b>${ytId(c.url).startsWith('fb:')?'':`<button data-s title="Sound on this one">${i?'🔇':'🔊'}</button>`}<button data-x title="Close">✕</button></div></div>`).join('')+'</div>';
- app.classList.add('mview');$('inum').textContent='▦';$('iname').textContent='Multi-view';$('idesc').textContent=cs.map(c=>c.name).join(' · ');$('istat').textContent='Press 🔊 on a tile to hear it. Press X to exit.';
+ app.classList.add('mview');$('inum').textContent='▦';$('iname').textContent='Multi-view';$('idesc').textContent=cs.map(c=>c.name).join(' · ');$('schips').innerHTML='';$('istat').textContent='Press 🔊 on a tile to hear it. Press X to exit.';
  setMulti(false);hud()}
 const backToSingle=()=>play(cur?cur.id:all()[0].id,true);
 $('mul').onclick=()=>setMulti(!multi);$('mgo').onclick=watchMulti;$('mxb').onclick=backToSingle;
@@ -323,6 +327,13 @@ $('msave').onclick=()=>{if(sel.length<2){$('mtxt').textContent='Pick at least 2 
 $('mchips').onclick=e=>{const d=e.target.closest('[data-d]'),p=e.target.closest('[data-p]');
  if(d){S.presets.splice(+d.dataset.d,1);save();renderPresets()}
  else if(p){const ids=S.presets[+p.dataset.p].ids.filter(id=>{const c=all().find(x=>x.id===id);return c&&ytId(c.url)});if(ids.length<2)return;sel=ids;watchMulti()}};
+function stChips(ID){return Array.from({length:8},(_,i)=>`<button class="sc${i?'':' on'}" data-n="${i}">Stream ${i+1}</button>`).join('')+`<button class="sc" data-paste>Paste Live Link</button><a class="sc" href="https://www.youtube.com/channel/${ID}/streams" target="_blank" rel="noopener">All Streams ↗</a><span class="spaste" hidden><input type="text" id="plink" placeholder="Paste a YouTube live link" aria-label="Live link"><button class="sc" data-go>Play</button></span>`}
+$('schips').onclick=e=>{const b=e.target.closest('[data-n],[data-paste],[data-go]');if(!b||!cur)return;const y=ytId(cur.url);if(!y||!y.startsWith('ch:'))return;const ID=y.slice(3),on=n=>$('schips').querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',n!==null&&x===b));
+ if(b.dataset.paste!==undefined){const s=$('schips').querySelector('.spaste');s.hidden=!s.hidden;if(!s.hidden)$('plink').focus();return}
+ if(b.dataset.go!==undefined){const v=ytId($('plink').value);if(!v||/^(ch|pl|fb):/.test(v)){$('istat').textContent='Paste a link to one live video (youtube.com/watch… or /live/…).';return}pick(v);on(null);$('istat').textContent='Playing your pasted link.';return}
+ const n=+b.dataset.n;on(n);$('istat').textContent='';
+ $('video').innerHTML=frame(cur.name,n?'https://www.youtube.com/embed/videoseries?list=UU'+ID.slice(2)+'&index='+n+'&autoplay=1&rel=0&playsinline=1'+(vqOf()?'&vq='+vqOf()+'&hd=1':''):srcOf(y,{vq:vqOf()}))};
+$('schips').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='plink'){e.preventDefault();$('schips').querySelector('[data-go]').click()}});
 $('qual').value=S.q;renderChips();play(S.last,false);
 </script>
 </body>
