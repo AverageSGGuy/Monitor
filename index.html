@@ -165,7 +165,6 @@ const D=[
 ['cbs','CBS News','US','https://www.youtube.com/channel/UC8p1vwvWtl6T73JiExfWs1g','24/7 US and global coverage.'],
 ['cbct','CBC News Toronto','Canada','https://www.youtube.com/live/XnKMRk7RLz8?si=QqjGCGIWYVbny4oL','Live news from CBC News Toronto.'],
 ['sky','Sky News','Europe','https://www.youtube.com/live/53SxFKpbKDE?si=jnEdO4TsZWv7TWy2','Live news from Sky News.'],
-['bbc','BBC News','Europe','https://www.youtube.com/channel/UC16niRr50-MSBwiO3YDb3RA','Live news from BBC News.'],
 ['dwn','DW News','Europe','https://www.youtube.com/live/LuKwFajn37U?si=qcFPdXIPcARsP15O','Live news from DW News.'],
 ['aja','Al Jazeera','Middle East','https://www.youtube.com/watch?v=gCNeDWCI0vo','International news from Doha.'],
 ['cna','CNA','Asia','https://www.youtube.com/live/-PWMxjBgr0k?si=T0boxcibhUSUEfF3','Asia-focused 24/7 news from Singapore.'],
@@ -175,7 +174,7 @@ const D=[
 ['kbs','KBS News','Asia','https://www.youtube.com/channel/UCcQTRi69dsVYHN3exePtZ1A','Live news from KBS News (Korea).'],
 ['che','8视界','Asia','https://www.youtube.com/channel/UCUqUtr0w-K8W4AfpbHiYSaQ','下午6点半、10点新闻.'],
 ['bdk','八度空间','Asia','https://www.youtube.com/channel/UCJZTvwnKU0PBH4dhDJkFyZw','早上9点半、下午12点半、下午8点.'],
-['tvbs','TVBS','Taiwan','https://www.youtube.com/watch?v=m_dhMSvUCIc','TVBS新聞'],
+['tvbn','TVB 無綫新聞','Hong Kong','https://news.tvb.com/tc/live/C','無綫新聞24小時直播（在TVB官網播放）'],
 ['san','三立新聞','Taiwan','https://www.youtube.com/live/hGJkDZDchYI?si=QOSAFTOCSUlAyi0A','三立新聞'],
 ['ebc','東森新聞','Taiwan','https://www.youtube.com/live/V1p33hqPrUk?si=JCofko83aLC0L4oX','東森新聞'],
 ['cti','中天新聞','Taiwan','https://www.youtube.com/live/vr3XyVCR4T0?si=lwbfK4AnHnYlkQYs','中天新聞'],
@@ -224,11 +223,17 @@ async function feed(id){const c=feedCache[id];if(c&&Date.now()-c.t<60000)return 
 function wTitles(){const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Singapore'})),p=k=>String(k).padStart(2,'0'),
  d='（'+n.getFullYear()+'年'+p(n.getMonth()+1)+'月'+p(n.getDate())+'日）',e=(n.getDay()%6===0?'《狮城6点半》':'《狮城有约》')+d,t='《晚间新闻》'+d;
  return n.getHours()+n.getMinutes()/60>=20.5?[t,e]:[e,t]}
+async function liveList(id){const k='L'+id,c=feedCache[k];if(c&&Date.now()-c.t<30000)return c.v;
+ const r=await fetch('https://api.allorigins.win/get?url='+encodeURIComponent('https://www.youtube.com/channel/'+id+'/streams')),j=await r.json(),t=j.contents||'',v=[];
+ const un=s=>{try{return JSON.parse('"'+s+'"')}catch(e){return s}},add=(i,n)=>{if(i&&!v.some(e=>e.id===i))v.push({id:i,title:n||i,live:1})};
+ for(const p of t.split('"videoRenderer":{').slice(1)){const b=p.slice(0,8000);if(!/"style":"LIVE"/.test(b))continue;const i=b.match(/"videoId":"([\w-]{11})"/),n=b.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/);add(i&&i[1],n&&un(n[1]))}
+ for(const p of t.split('"lockupViewModel":{').slice(1)){const b=p.slice(0,8000);if(!/BADGE_STYLE_LIVE|"text":"LIVE"/.test(b))continue;const i=b.match(/"contentId":"([\w-]{11})"/),n=b.match(/"title":\{"content":"((?:[^"\\]|\\.)*)"/);add(i&&i[1],n&&un(n[1]))}
+ feedCache[k]={t:Date.now(),v};return v}
 function pick(id){if(cur)$('video').innerHTML=frame(cur.name,srcOf(id,{vq:vqOf()}))}
 async function findStreams(auto){const c=cur,y=c&&ytId(c.url);if(!y||!y.startsWith('ch:'))return;const id=y.slice(3);$('istat').textContent='Looking for streams…';
- try{const v=await feed(id);if(cur!==c)return;const s=$('strm');
-  s.innerHTML='<option value="">Auto (live now)</option>'+v.slice(0,12).map(e=>`<option value="${e.id}">${esc(e.title.slice(0,50))}</option>`).join('');
-  $('istat').textContent=v.length?'':'No recent streams found.';
+ try{const [lv,rv]=await Promise.all([liveList(id).catch(()=>[]),feed(id).catch(()=>[])]);if(cur!==c)return;const v=[...lv,...rv.filter(e=>!lv.some(l=>l.id===e.id))],s=$('strm');
+  s.innerHTML='<option value="">Auto (live now)</option>'+v.slice(0,lv.length+12).map(e=>`<option value="${e.id}">${e.live?'🔴 ':''}${esc(e.title.slice(0,50))}</option>`).join('');
+  $('istat').textContent=lv.length>1?lv.length+' live streams found. Pick one from the list.':lv.length?'':v.length?'No live stream detected, showing recent videos.':'No streams found (this needs the GitHub version).';
   if(auto&&id===YT_HANDLES['8worldsg']){let m=null;for(const t of wTitles()){m=v.find(e=>e.title.includes(t));if(m)break}
    m=m||v.find(e=>e.title.includes('【直播】'));if(m){if([...s.options].some(o=>o.value===m.id))s.value=m.id;pick(m.id);$('istat').textContent='Playing: '+m.title.slice(0,50)}}
  }catch(e){if(cur===c)$('istat').textContent='Couldn’t load the stream list (this needs the GitHub version of the app).'}}
